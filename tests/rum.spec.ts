@@ -111,17 +111,33 @@ test('rum records landing source, country, route changes, and play', async ({ pa
   expect(pageErrors).toEqual([]);
 });
 
-test('rum stays quiet when do not track is set', async ({ page }) => {
+test('rum counts visitors when do not track and global privacy control are set', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, 'doNotTrack', { configurable: true, get: () => '1' });
+    Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { configurable: true, get: () => true });
+    Object.defineProperty(window, 'doNotTrack', { configurable: true, get: () => 'yes' });
   });
-  let hits = 0;
-  page.on('request', (request) => {
-    if (request.url() === DEFAULT_RUM_TRACES_URL || new URL(request.url()).pathname === '/rum/trace') hits += 1;
-  });
+  const { payloads, posts } = await collectRum(page);
   await page.goto('/');
-  await page.waitForTimeout(1200);
-  expect(hits).toBe(0);
+  const signals = await page.evaluate(() => ({
+    doNotTrack: navigator.doNotTrack,
+    globalPrivacyControl: 'globalPrivacyControl' in navigator
+      ? (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl
+      : false,
+    windowDoNotTrack: (window as Window & { doNotTrack?: string }).doNotTrack ?? null,
+  }));
+  expect(signals).toEqual({
+    doNotTrack: '1',
+    globalPrivacyControl: true,
+    windowDoNotTrack: 'yes',
+  });
+  await expect.poll(() => spansOf(payloads).some((span) => span.name === 'page_view'), { timeout: 4000 }).toBe(true);
+  await page.getByRole('button', { name: 'START' }).click();
+  await expect.poll(() => spansOf(payloads).some((span) => span.name === 'rum.cta_start'), { timeout: 4000 }).toBe(true);
+  expect(posts.length).toBeGreaterThan(0);
+  const pageView = spansOf(payloads).find((span) => span.name === 'page_view');
+  expect(attribute(pageView ?? {}, 'rum.route')).toBe('/');
+  expect(attribute(pageView ?? {}, 'rum.navigation')).toBe('load');
 });
 
 test('export is recorded as a download action', async ({ page }) => {
