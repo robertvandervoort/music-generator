@@ -93,10 +93,6 @@ export function sampledIn(rate: number, roll: number): boolean {
   return roll < rate;
 }
 
-export function isDoNotTrack(signals: Array<string | null | undefined>): boolean {
-  return signals.some((signal) => signal === '1' || signal === 'yes');
-}
-
 export function ctaActionFromLabel(label: string): CtaAction | null {
   const text = label.trim().toLowerCase();
   if (/\bgenerate\b/.test(text)) return 'generate';

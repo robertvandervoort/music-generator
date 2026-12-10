@@ -6,7 +6,6 @@ import {
   ctaActionFromLabel,
   ctaSpanName,
   DEFAULT_RUM_TRACES_URL,
-  isDoNotTrack,
   referrerHost,
   regionFromMeta,
   resolveSampleRate,
@@ -57,11 +56,6 @@ assert.equal(sampledIn(1, 0.99), true);
 assert.equal(sampledIn(0, 0), false);
 assert.equal(sampledIn(0.25, 0.2), true);
 assert.equal(sampledIn(0.25, 0.25), false);
-
-assert.equal(isDoNotTrack(['1']), true);
-assert.equal(isDoNotTrack(['yes']), true);
-assert.equal(isDoNotTrack(['0', null]), false);
-assert.equal(isDoNotTrack([undefined]), false);
 
 assert.equal(ctaActionFromLabel('START'), 'start');
 assert.equal(ctaActionFromLabel('Play preview'), 'start');

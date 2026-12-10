@@ -3,7 +3,6 @@ import {
   countryFromMeta,
   ctaActionFromLabel,
   ctaSpanName,
-  isDoNotTrack,
   referrerHost,
   regionFromMeta,
   resolveSampleRate,
@@ -81,11 +80,6 @@ function persistent(key: string, create: () => string): string {
 function sessionUuid(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
   return randomHex(16);
-}
-
-function trackingAllowed(): boolean {
-  const windowSignal = (window as Window & { doNotTrack?: string }).doNotTrack;
-  return !isDoNotTrack([navigator.doNotTrack, windowSignal]);
 }
 
 function sessionSampled(rate: number): boolean {
@@ -271,10 +265,6 @@ function flushQueue(): void {
     clearTimeout(flushTimer);
     flushTimer = undefined;
   }
-  if (!trackingAllowed()) {
-    queue.length = 0;
-    return;
-  }
   syncEngagement();
   if (queue.length === 0 || !session) return;
   let spans = queue.slice();
@@ -443,7 +433,6 @@ function installEngagement(): void {
 }
 
 function startRum(): void {
-  if (!trackingAllowed()) return;
   const rate = resolveSampleRate(import.meta.env.VITE_RUM_SAMPLE_RATE);
   if (!sessionSampled(rate)) return;
   route = routeFromLocation(location.pathname, location.hash);
